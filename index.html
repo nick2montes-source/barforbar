@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bar for Bar</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#0a0a0a;color:#f5f0e8;font-family:'Space Mono',monospace;min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:0 16px 60px}
+header{width:100%;max-width:600px;padding:32px 0 8px;border-bottom:3px solid #d4a017;margin-bottom:24px}
+.title{font-family:'Bebas Neue',sans-serif;font-size:80px;line-height:0.9;color:#f5f0e8}
+.title span{color:#d4a017}
+.sub{font-size:10px;letter-spacing:5px;text-transform:uppercase;color:#555;margin-top:8px}
+.judges{width:100%;max-width:600px;margin-bottom:20px}
+.judges-label{font-size:9px;letter-spacing:4px;text-transform:uppercase;color:#555;margin-bottom:10px}
+.judge-row{display:flex;gap:8px;flex-wrap:wrap}
+.judge-btn{background:none;border:1px solid #222;color:#555;font-family:'Space Mono',monospace;font-size:11px;padding:8px 14px;cursor:pointer;transition:all 0.15s;letter-spacing:1px}
+.judge-btn.active{border-color:#d4a017;color:#d4a017;background:#1a1200}
+.log{width:100%;max-width:600px;min-height:200px;margin-bottom:20px;display:flex;flex-direction:column;gap:1px}
+.empty{color:#2a2a2a;font-size:11px;letter-spacing:3px;text-transform:uppercase;text-align:center;padding:60px 20px}
+.bar{padding:16px;animation:fadeIn 0.3s ease}
+.bar.you{background:#111;border-left:3px solid #d4a017}
+.bar.ai{background:#0f0a00;border-left:3px solid #c0392b}
+.bar-label{font-size:8px;letter-spacing:4px;text-transform:uppercase;margin-bottom:6px}
+.bar.you .bar-label{color:#d4a017}
+.bar.ai .bar-label{color:#c0392b}
+.bar-text{font-size:13px;line-height:1.7;white-space:pre-wrap}
+@keyframes fadeIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
+.input-zone{width:100%;max-width:600px}
+.input-row{display:flex;border:2px solid #222;transition:border-color 0.2s}
+.input-row:focus-within{border-color:#d4a017}
+textarea{flex:1;background:#0f0f0f;color:#f5f0e8;font-family:'Space Mono',monospace;font-size:13px;border:none;outline:none;padding:14px;resize:none;min-height:80px}
+textarea::placeholder{color:#2a2a2a}
+.send-btn{background:#d4a017;color:#0a0a0a;border:none;padding:14px 20px;font-family:'Bebas Neue',sans-serif;font-size:24px;cursor:pointer;min-width:80px;transition:opacity 0.15s}
+.send-btn:disabled{opacity:0.3;cursor:not-allowed}
+.hint{font-size:9px;color:#222;letter-spacing:2px;margin-top:8px;text-align:right}
+.clear{background:none;border:none;color:#2a2a2a;font-family:'Space Mono',monospace;font-size:9px;letter-spacing:2px;text-transform:uppercase;cursor:pointer;margin-top:12px;padding:4px 0}
+.clear:hover{color:#c0392b}
+</style>
+</head>
+<body>
+<header>
+  <div class="title">BAR<span>4</span>BAR</div>
+  <div class="sub">throw one. catch one.</div>
+</header>
+
+<div class="judges">
+  <div class="judges-label">pick your judge</div>
+  <div class="judge-row">
+    <button class="judge-btn active" data-judge="4pac" onclick="pickJudge(this)">4PAC</button>
+    <button class="judge-btn" data-judge="smally" onclick="pickJudge(this)">SMALLY</button>
+    <button class="judge-btn" data-judge="acole" onclick="pickJudge(this)">A.COLE</button>
+    <button class="judge-btn" data-judge="random" onclick="pickJudge(this)">RANDOM</button>
+  </div>
+</div>
+
+<div class="log" id="log">
+  <div class="empty" id="empty">drop your first bar ↓</div>
+</div>
+
+<div class="input-zone">
+  <div class="input-row">
+    <textarea id="inp" placeholder="spit your bar..." rows="3"></textarea>
+    <button class="send-btn" id="btn" onclick="send()">FIRE</button>
+  </div>
+  <div class="hint">enter to send · shift+enter = new line</div>
+  <button class="clear" onclick="clear()">clear session</button>
+</div>
+
+<script>
+let judge = '4pac';
+let history = [];
+
+const personas = {
+  '4pac': {name:'4PAC', style:'West Coast hunger, street poetry, revolutionary fire, internal rhyme heavy, vivid imagery, 2-4 bars'},
+  'smally': {name:'SMALLY', style:'Brooklyn storytelling, punchlines, slick wordplay, confident swagger, 2-4 bars'},
+  'acole': {name:'A.COLE', style:'introspective, layered metaphors, conscious truth, slow-burn delivery, 2-4 bars'},
+  'random': {name:'???', style:'unpredictable, genre-bending, could go anywhere, surprise every time, 2-4 bars'}
+};
+
+function pickJudge(btn){
+  document.querySelectorAll('.judge-btn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  judge = btn.dataset.judge;
+}
+
+document.getElementById('inp').addEventListener('keydown',e=>{
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();send();}
+});
+
+function addBar(type,text,label){
+  const empty = document.getElementById('empty');
+  if(empty) empty.remove();
+  const div = document.createElement('div');
+  div.className = `bar ${type}`;
+  div.innerHTML = `<div class="bar-label">${label}</div><div class="bar-text">${text}</div>`;
+  document.getElementById('log').appendChild(div);
+  div.scrollIntoView({behavior:'smooth'});
+}
+
+async function send(){
+  const inp = document.getElementById('inp');
+  const btn = document.getElementById('btn');
+  const text = inp.value.trim();
+  if(!text||btn.disabled) return;
+  addBar('you', text, 'YOU');
+  history.push({role:'user',content:text});
+  inp.value='';
+  btn.disabled=true;
+  addBar('ai','...catching','CATCHING');
+
+  try{
+    const p = personas[judge];
+    const res = await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens:300,
+        system:`You are ${p.name}, a legendary rapper/poet. Style: ${p.style}. Receive a bar and throw one back that builds on it, extends the rhyme, or flips the concept with more fire. Output bars only — no labels, no intro, just the raw lines.`,
+        messages:history
+      })
+    });
+    const data = await res.json();
+    const reply = data.content?.find(b=>b.type==='text')?.text?.trim()||'...';
+    document.querySelector('.bar.ai:last-child').querySelector('.bar-text').textContent = reply;
+    document.querySelector('.bar.ai:last-child').querySelector('.bar-label').textContent = p.name;
+    history.push({role:'assistant',content:reply});
+  }catch(e){
+    document.querySelector('.bar.ai:last-child').querySelector('.bar-text').textContent = '[missed the catch — try again]';
+  }
+  btn.disabled=false;
+  inp.focus();
+}
+
+function clear(){
+  document.getElementById('log').innerHTML='<div class="empty" id="empty">drop your first bar ↓</div>';
+  history=[];
+}
+</script>
+</body>
+</html>
